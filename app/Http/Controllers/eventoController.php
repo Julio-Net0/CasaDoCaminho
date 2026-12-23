@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaImagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Evento;
@@ -10,6 +11,8 @@ use Carbon\Carbon;
 
 class eventoController extends Controller
 {
+    use ValidaImagem;
+
     public function __construct(){
         $this->middleware('auth');
     }
@@ -36,6 +39,8 @@ class eventoController extends Controller
      */
     public function store(Request $request)
     {
+        $this->validaImagem($request, true);
+
         $path = $request->file('imagem')->store('images', 'public');
         $data = new Evento();
         $data->titulo = $request->input('titulo');
@@ -76,15 +81,15 @@ class eventoController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $this->validaImagem($request, false);
+
         $data = Evento::find($id);
         if(isset($data)){
             $data->titulo = $request->input('titulo');
             $data->descricao = $request->input('descricao');
             $file = $request->file('imagem');
             if(isset($file)){
-                $filename = 'images/'.date('YmdHi').$file->getClientOriginalName();
-                $file-> move(public_path('storage/images'), $filename);
-                $data->imagem = $filename;
+                $data->imagem = $file->store('images', 'public');
             }
             $data->dataEvento = $request->input('dataEvento');
             $data->save();

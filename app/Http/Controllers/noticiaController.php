@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidaImagem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Noticia;
 
 class noticiaController extends Controller
 {
+    use ValidaImagem;
+
     public function __construct(){
         $this->middleware('auth');
     }
@@ -34,19 +37,16 @@ class noticiaController extends Controller
      */
     public function store(Request $request)
     {
-        //$path = $request->file('imagem')->store('images', 'local');
+        $this->validaImagem($request, true);
 
-        $result = $request->file('imagem');
-        $teste = $result . uniqid();
-        $ext = $result->getClientOriginalExtension();
-        $result->move('images', $teste.'.'.$ext);
-
-        $teste = substr($teste, 5);
+        $imagem = $request->file('imagem');
+        $filename = $imagem->hashName();
+        $imagem->move(public_path('images'), $filename);
 
         $data = new Noticia();
         $data->titulo = $request->input('titulo');
         $data->descricao = $request->input('descricao');
-        $data->imagem = "public/images/".$teste.".".$ext;
+        $data->imagem = "public/images/".$filename;
         $data->save();
         return redirect('/noticias/lista')->with('success', 'Noticia cadastrada com sucesso');
     }
@@ -77,15 +77,15 @@ class noticiaController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $this->validaImagem($request, false);
+
         $data = Noticia::find($id);
         if(isset($data)){
             $data->titulo = $request->input('titulo');
             $data->descricao = $request->input('descricao');
             $file = $request->file('imagem');
             if(isset($file)){
-                $filename = 'images/'.date('YmdHi').$file->getClientOriginalName();
-                $file-> move(public_path('storage/images'), $filename);
-                $data->imagem = $filename;
+                $data->imagem = $file->store('images', 'public');
             }
             $data->save();
         }else{

@@ -11,7 +11,10 @@
                 <label for="descricao">Descrição da Noticia:</label>
                 <input type="text" class="form-control" name="descricao" id="descricao" required>
                 <label for="imagem">Imagem da Noticia:</label>
-                <input type="file" class="form-control" name="imagem" id="imagem" required>
+                <input type="file" class="form-control" name="imagem" id="imagem" accept=".jpg,.jpeg,.png,.webp" required>
+                @error('imagem')
+                    <div class="text-danger">{{ $message }}</div>
+                @enderror
             </div>
             <button type="submit" class="btn btn-success btn-sm mt-2">Salvar</button>
         </form>
