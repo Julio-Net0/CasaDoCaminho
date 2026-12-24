@@ -27,7 +27,7 @@ Site e painel administrativo do Centro Espírita Casa do Caminho, de Três Ponta
 
 ## Como rodar
 
-Você precisa de PHP 8.2 ou superior, Composer, Node.js e MySQL.
+Você precisa de PHP 8.2 ou superior com a extensão `pdo_mysql`, Composer, Node.js e MySQL.
 
 1. Clone o repositório e instale as dependências:
 
@@ -47,10 +47,10 @@ Você precisa de PHP 8.2 ou superior, Composer, Node.js e MySQL.
 
 3. Crie um banco no MySQL e preencha `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` no `.env`.
 
-4. Crie as tabelas, com os dados de estado civil e escolaridade, e o link para as imagens enviadas:
+4. Crie as tabelas e o link para as imagens enviadas:
 
    ```bash
-   php artisan migrate --seed
+   php artisan migrate
    php artisan storage:link
    ```
 
