@@ -3,69 +3,46 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
+/**
+ * A recuperação de senha está desativada em routes/auth.php.
+ */
 class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_reset_password_link_screen_can_be_rendered(): void
+    public function test_telas_de_recuperacao_de_senha_estao_desativadas(): void
     {
-        $response = $this->get('/forgot-password');
-
-        $response->assertStatus(200);
+        $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/token')->assertNotFound();
     }
 
-    public function test_reset_password_link_can_be_requested(): void
+    public function test_pedido_de_recuperacao_nao_envia_email(): void
     {
         Notification::fake();
 
         $user = User::factory()->create();
 
-        $this->post('/forgot-password', ['email' => $user->email]);
+        $this->post('/forgot-password', ['email' => $user->email])->assertNotFound();
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertNothingSent();
     }
 
-    public function test_reset_password_screen_can_be_rendered(): void
+    public function test_senha_nao_pode_ser_redefinida_sem_login(): void
     {
-        Notification::fake();
-
         $user = User::factory()->create();
+        $senhaAtual = $user->password;
 
-        $this->post('/forgot-password', ['email' => $user->email]);
+        $this->post('/reset-password', [
+            'token' => 'token',
+            'email' => $user->email,
+            'password' => 'nova-senha',
+            'password_confirmation' => 'nova-senha',
+        ])->assertNotFound();
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-            $response = $this->get('/reset-password/'.$notification->token);
-
-            $response->assertStatus(200);
-
-            return true;
-        });
-    }
-
-    public function test_password_can_be_reset_with_valid_token(): void
-    {
-        Notification::fake();
-
-        $user = User::factory()->create();
-
-        $this->post('/forgot-password', ['email' => $user->email]);
-
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
-            $response = $this->post('/reset-password', [
-                'token' => $notification->token,
-                'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
-            ]);
-
-            $response->assertSessionHasNoErrors();
-
-            return true;
-        });
+        $this->assertSame($senhaAtual, $user->fresh()->password);
     }
 }
